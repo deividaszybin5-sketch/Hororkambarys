@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baimės Kambarys - Nemokamas Siaubo Žaidimas Naršyklėje</title>
+    <meta name="description" content="Išgyvenk iki 8 ryto baisiame kambaryje. Nemokamas siaubo žaidimas naršyklėje!">
+    <style>
+        body {
+            background-color: #030305;
+            color: #d1d5db;
+            font-family: 'Courier New', Courier, monospace;
+            text-align: center;
+            padding: 0.5rem;
+            margin: 0;
+            user-select: none;
+        }
+
+        h1 {
+            color: #ef4444;
+            font-size: 1.2rem;
+            text-shadow: 0 0 8px rgba(239, 68, 68, 0.7);
+            margin: 0.2rem 0;
+        }
+
+        .status-bar {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 4px;
+            background: #111;
+            padding: 5px;
+            border-radius: 6px;
+            margin: 5px auto;
+            max-width: 400px;
+            border: 1px solid #333;
+            font-size: 0.65rem;
+        }
+
+        .game-screen {
+            background-color: #09090b;
+            border: 2px solid #27272a;
+            border-radius: 10px;
+            padding: 0.8rem;
+            max-width: 400px;
+            margin: 0 auto;
+            box-shadow: inset 0 0 25px rgba(0,0,0,0.9);
+            position: relative;
+        }
+
+        .visual-display {
+            width: 100%;
+            height: 150px;
+            background-color: #000;
+            border: 2px solid #27272a;
+            border-radius: 6px;
+            margin-bottom: 0.6rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .visual-img {
+            width: 100%;
+            height: 110px;
+            object-fit: cover;
+            border-bottom: 2px solid #27272a;
+            filter: brightness(0.5) contrast(1.3);
+            transition: 0.3s;
+        }
+
+        .visual-caption {
+            font-size: 0.7rem;
+            color: #ef4444;
+            font-weight: bold;
+            letter-spacing: 1px;
+            padding: 4px 0;
+        }
+
+        .night-vision {
+            background-color: #022c22 !important;
+            border-color: #059669 !important;
+        }
+        .night-vision .visual-caption {
+            color: #34d399 !important;
+        }
+        .night-vision .visual-img {
+            filter: sepia(100%) hue-rotate(90deg) saturate(300%) brightness(0.7) !important;
+        }
+
+        .story-text {
+            font-size: 0.75rem;
+            line-height: 1.3;
+            color: #9ca3af;
+            min-height: 40px;
+            margin-bottom: 0.5rem;
+        }
+
+        .diary-box {
+            background: #111827;
+            border-left: 3px solid #3b82f6;
+            padding: 4px;
+            font-size: 0.65rem;
+            color: #93c5fd;
+            margin-bottom: 0.5rem;
+            text-align: left;
+            border-radius: 4px;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 5px;
+            margin-bottom: 5px;
+        }
+
+        .btn {
+            background-color: #18181b;
+            color: #f43f5e;
+            border: 1px solid #f43f5e;
+            padding: 0.45rem;
+            font-size: 0.65rem;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .btn:active {
+            background-color: #f43f5e;
+            color: #fff;
+        }
+
+        .btn-save-load {
+            background-color: #1e293b;
+            color: #38bdf8;
+            border-color: #38bdf8;
+        }
+
+        .jumpscare {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+            display: none;
+        }
+
+        .jumpscare img {
+            width: 260px;
+            height: 180px;
+            object-fit: cover;
+            border: 3px solid #ff0000;
+            border-radius: 8px;
+            box-shadow: 0 0 30px rgba(255, 0, 0, 0.8);
+            margin-bottom: 10px;
+            animation: shake 0.1s infinite;
+        }
+
+        @keyframes shake {
+            0% { transform: translate(2px, 2px); }
+            50% { transform: translate(-2px, -2px); }
+            100% { transform: translate(2px, -2px); }
+        }
+
+        .jumpscare h2 {
+            color: #ff0000;
+            font-size: 1.3rem;
+            margin: 5px 0;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>BAIMĖS KAMBARYS</h1>
+    <p style="font-size: 0.55rem; color: #6b7280;">Lygis: <span id="levelDisplay">1</span> | Išgyvenk iki 8:00 ryto!</p>
+
+    <div class="status-bar">
+        <div>Laikas: <span id="hour">12</span>:00</div>
+        <div>Baterija: <span id="battery">100</span>%</div>
+        <div>Panika: <span id="panic">0</span>%</div>
+        <div style="grid-column: span 3;">Durų HP: <span id="doorHP">100</span>%</div>
+    </div>
+
+    <div class="game-screen">
+        <div class="visual-display" id="visualBox">
+            <img id="gameImage" class="visual-img" src="https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=500&auto=format&fit=crop&q=60" alt="Kambarys">
+            <div class="visual-caption" id="visualCaption">KAMBARYS (SAUGU)</div>
+        </div>
+
+        <div class="diary-box" id="diaryBox">
+            <strong>Dienoraštis:</strong> Naktis ilga. Reikia ištempti iki 8 ryto.
+        </div>
+
+        <div class="story-text" id="story">
+            Tamsa tirštėja. Girdisi žingsniai už durų... Ką darysi?
+        </div>
+
+        <div class="controls">
+            <button class="btn" id="btnFlash">Žibintuvėlis</button>
+            <button class="btn" id="btnNight" style="color: #34d399; border-color: #34d399;">Naktinis Matymas</button>
+            <button class="btn" id="btnSearch">Ieškoti daiktų</button>
+            <button class="btn" id="btnBarricade">Užremti duris</button>
+            <button class="btn" id="btnCrank">Sukti dinamą</button>
+            <button class="btn" id="btnHide">Slėptis spintoje</button>
+        </div>
+
+        <div class="controls" style="grid-template-columns: 1fr 1fr;">
+            <button class="btn btn-save-load" id="btnSave">Išsaugoti</button>
+            <button class="btn btn-save-load" id="btnLoad">Įkelti</button>
+        </div>
+    </div>
+
+    <div class="jumpscare" id="jumpScreen">
+        <img id="scareImage" src="https://images.unsplash.com/photo-1509248961158-e54f6934749c?w=500&auto=format&fit=crop&q=60" alt="Baisus veidas">
+        <h2 id="deadTitle">JIS TAVE PAGAVO!</h2>
+        <p id="deadText" style="padding: 0 20px; font-size: 0.7rem; color: #fff; margin: 0 0 10px 0;">Žaidimas baigtas.</p>
+        <button class="btn" id="btnRestart" style="font-size: 0.75rem; padding: 0.4rem 0.8rem;">Bandyti vėl</button>
+    </div>
+
+    <script>
+        let hour = 12;
+        let battery = 100;
+        let panic = 0;
+        let doorHP = 100;
+        let level = 1;
+
+        const imgRoom = "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=500&auto=format&fit=crop&q=60";
+        const imgCorridor = "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=500&auto=format&fit=crop&q=60";
+        const imgMonster = "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=500&auto=format&fit=crop&q=60";
+        const imgCloset = "https://images.unsplash.com/photo-1595428774223-ef52624120d2?w=500&auto=format&fit=crop&q=60";
+        const imgItems = "https://images.unsplash.com/photo-1584438784894-089d6a62b8fa?w=500&auto=format&fit=crop&q=60";
+        
+        const imgJumpscareFace = "https://images.unsplash.com/photo-1509248961158-e54f6934749c?w=500&auto=format&fit=crop&q=60";
+        const imgWinFace = "https://images.unsplash.com/photo-1513836279014-a89f7a76ae86?w=500&auto=format&fit=crop&q=60";
+
+        const monsters = [
+            { name: "Beveidis Šešėlis", desc: "Besvoris siluetas be veido bruožų..." },
+            { name: "Kraupus Šypsena", desc: "Padaras su aštriomis dantų eilėmis..." },
+            { name: "Akies obuolys", desc: "Krauju pasruvusi akis stebi tave..." },
+            { name: "Rėkiantis Lavonas", desc: "Išprotėjęs padaras atmerkta burna..." },
+            { name: "Raguočius", desc: "Ragotas siluetas sklaidosi sienose..." }
+        ];
+
+        function updateStats() {
+            document.getElementById('hour').innerText = hour;
+            document.getElementById('battery').innerText = battery;
+            document.getElementById('panic').innerText = panic;
+            document.getElementById('doorHP').innerText = doorHP;
+            document.getElementById('levelDisplay').innerText = level;
+        }
+
+        function setVisual(imgUrl, caption, isNight = false) {
+            document.getElementById('gameImage').src = imgUrl;
+            document.getElementById('visualCaption').innerText = caption;
+            let box = document.getElementById('visualBox');
+            if (isNight) {
+                box.classList.add('night-vision');
+            } else {
+                box.classList.remove('night-vision');
+            }
+        }
+
+        function makeAction(type) {
+            if (battery <= 0 || panic >= 100 || doorHP <= 0) return;
+
+            let textElement = document.getElementById('story');
+            let monsterChance = 0.45 + (level * 0.08);
+            let monsterNear = Math.random() < monsterChance;
+            let currentMonster = monsters[Math.floor(Math.random() * monsters.length)];
+
+            let batteryCost = 10 + (level * 2);
+            let panicGain = 10 + (level * 3);
+
+            if (type === 'flashlight') {
+                battery -= batteryCost;
+                panic += panicGain;
+                if (monsterNear) {
+                    setVisual(imgMonster, currentMonster.name.toUpperCase());
+                    textElement.innerText = `Apšvietei! Šalia tavęs stovėjo ${currentMonster.name}! Durys apgadintos.`;
+                    doorHP -= (10 * level);
+                } else {
+                    setVisual(imgCorridor, "ŽIBINTUVĖLIS: KORIDORIUS");
+                    textElement.innerText = "Koridorius tuščias, bet energija senka.";
+                }
+            } 
+            else if (type === 'nightvision') {
+                if (battery < 20) {
+                    textElement.innerText = "Per mažai energijos naktiniam matymui!";
+                    return;
+                }
+                battery -= 20;
+                setVisual(monsterNear ? imgMonster : imgCorridor, "NAKTINIS MATYMAS", true);
+                textElement.innerText = monsterNear ? `Kamera užfiksavo padarą: ${currentMonster.name}!` : "Kamera rodo ramią aplinką.";
+            }
+            else if (type === 'search') {
+                battery -= 5;
+                let found = Math.random();
+                if (found < 0.35) {
+                    panic -= 20;
+                    if (panic < 0) panic = 0;
+                    setVisual(imgItems, "RASTA: VAISTAI");
+                    textElement.innerText = "Radai raminamųjų. Panika atlėgo.";
+                } else if (found < 0.65) {
+                    battery += 15;
+                    if (battery > 100) battery = 100;
+                    setVisual(imgItems, "RASTA: BATERIJA");
+                    textElement.innerText = "Pavyko rasti šiek tiek energijos.";
+                } else {
+                    setVisual(imgItems, "DAIKTAI: TUŠČIA");
+                    textElement.innerText = "Ieškojai daiktų, bet radai tik spąstus. Panika kilstelėjo.";
+                    panic += 10;
+                }
+            }
+            else if (type === 'crank') {
+                battery += 20;
+                if (battery > 100) battery = 100;
+                panic += 12;
+                setVisual(imgRoom, "DINAMA");
+                textElement.innerText = "Sukai rankeną, energija kilo, bet triukšmas atvilko nelaimę.";
+                if (monsterNear) doorHP -= 15 * level;
+            }
+            else if (type === 'barricade') {
+                panic -= 5;
+                if (panic < 0) panic = 0;
+                doorHP += 15;
+                if (doorHP > 100) doorHP = 100;
+                setVisual(imgRoom, "DURYS TVIRTESNĖS");
+                textElement.innerText = "Sutvirtinai užtvarą prie durų.";
+            }
+            else if (type === 'hide') {
+                battery -= 3;
+                panic -= 8;
+                if (panic < 0) panic = 0;
+                setVisual(imgCloset, "SPINTA (SLĖPTUVĖ)");
+                textElement.innerText = "Pasislėpei spintoje. Širdis plaka lėčiau.";
+            }
+
+            if (hour === 12) hour = 1;
+            else hour++;
+
+            if (hour === 8) {
+                triggerWin();
+                return;
+            }
+
+            if (monsterNear && type !== 'hide' && type !== 'barricade' && Math.random() < (0.4 + level * 0.1)) {
+                triggerJumpscare(currentMonster.name.toUpperCase() + " TAVE PAGAVO!", currentMonster.desc);
+                return;
+            }
+
+            if (doorHP <= 0) {
+                triggerJumpscare("DURYS SULŪŽO", "Padaras išlaužė duris ir įsiveržė vidun.");
+                return;
+            }
+
+            if (panic >= 100) {
+                triggerJumpscare("ŠIRDIES SMŪGIS", "Nuo didžiulės baimės tavo širdis sustojo.");
+                return;
+            }
+
+            if (battery <= 0) {
+                triggerJumpscare("BATERIJA IŠSIKROVĖ", "Tamsoje neliko jokio išsigelbėjimo.");
+                return;
+            }
+
+            updateStats();
+        }
+
+        function triggerJumpscare(title, desc) {
+            document.getElementById('scareImage').src = imgJumpscareFace;
+            document.getElementById('jumpScreen').style.display = 'flex';
+            document.getElementById('deadTitle').innerText = title;
+            document.getElementById('deadText').innerText = desc;
+        }
+
+        function triggerWin() {
+            document.getElementById('scareImage').src = imgWinFace;
+            document.getElementById('jumpScreen').style.display = 'flex';
+            document.getElementById('deadTitle').innerText = `LYGIS ${level} ĮVEIKTAS!`;
+            document.getElementById('deadText').innerText = "Išgyveniai iki 8 ryto! Saulė patekėjo.";
+            level++;
+        }
+
+        function restartGame() {
+            hour = 12;
+            battery = 100;
+            panic = 0;
+            doorHP = 100;
+            document.getElementById('jumpScreen').style.display = 'none';
+            setVisual(imgRoom, "KAMBARYS (SAUGU)");
+            document.getElementById('story').innerText = "Nauja naktis prasideda. Laukia dar sunkesnis išbandymas...";
+            updateStats();
+        }
+
+        function saveGame() {
+            const gameState = { hour, battery, panic, doorHP, level };
+            localStorage.setItem('baimėsKambarysSave', JSON.stringify(gameState));
+            alert("Žaidimas sėkmingai išsaugotas!");
+        }
+
+        function loadGame() {
+            const savedState = localStorage.getItem('baimėsKambarysSave');
+            if (!savedState) {
+                alert("Nerasta išsaugoto žaidimo!");
+                return;
+            }
+            const gameState = JSON.parse(savedState);
+            hour = gameState.hour;
+            battery = gameState.battery;
+            panic = gameState.panic;
+            doorHP = gameState.doorHP;
+            level = gameState.level || 1;
+            
+            document.getElementById('jumpScreen').style.display = 'none';
+            setVisual(imgRoom, "ŽAIDIMAS ĮKELTAS");
+            document.getElementById('story').innerText = "Sėkmingai sugrįžai į žaidimą.";
+            updateStats();
+            alert("Žaidimas sėkmingai įkeltas!");
+        }
+
+        document.getElementById('btnFlash').addEventListener('click', () => makeAction('flashlight'));
+        document.getElementById('btnNight').addEventListener('click', () => makeAction('nightvision'));
+        document.getElementById('btnSearch').addEventListener('click', () => makeAction('search'));
+        document.getElementById('btnBarricade').addEventListener('click', () => makeAction('barricade'));
+        document.getElementById('btnCrank').addEventListener('click', () => makeAction('crank'));
+        document.getElementById('btnHide').addEventListener('click', () => makeAction('hide'));
+        document.getElementById('btnRestart').addEventListener('click', restartGame);
+        document.getElementById('btnSave').addEventListener('click', saveGame);
+        document.getElementById('btnLoad').addEventListener('click', loadGame);
+
+        updateStats();
+    </script>
+
+</body>
+</html>
